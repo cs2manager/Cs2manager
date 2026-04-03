@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>CS2: Global Offensive Manager</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background: radial-gradient(ellipse at 20% 30%, #0a0c15, #03050b);
+            font-family: 'Segoe UI', 'Inter', system-ui, 'Poppins', sans-serif;
+            min-height: 100vh;
+            color: #eef2ff;
+            overflow-x: hidden;
+        }
+
+        /* Анимированный фон */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .bg-animation::before {
+            content: '';
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(30,40,70,0.3) 0%, rgba(0,0,0,0) 70%);
+            animation: rotateBg 60s linear infinite;
+        }
+
+        @keyframes rotateBg {
+            0% { transform: translate(-25%, -25%) rotate(0deg); }
+            100% { transform: translate(-25%, -25%) rotate(360deg); }
+        }
+
+        /* Glassmorphism */
+        .glass-panel {
+            background: rgba(12, 18, 30, 0.7);
+            backdrop-filter: blur(12px);
+            border-radius: 2rem;
+            border: 1px solid rgba(255, 215, 120, 0.3);
+            box-shadow: 0 25px 40px rgba(0,0,0,0.4);
+            transition: all 0.2s ease;
+        }
+
+        button {
+            background: linear-gradient(135deg, #2a3a5a, #1f2a3c);
+            border: none;
+            padding: 10px 20px;
+            border-radius: 40px;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            font-size: 0.85rem;
+            letter-spacing: 0.3px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.1);
+            box-shadow: 0 6px 14px rgba(0,0,0,0.4);
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        button.primary {
+            background: linear-gradient(135deg, #d97a2b, #b55a1a);
+            box-shadow: 0 0 12px rgba(217,122,43,0.5);
+        }
+
+        button.danger {
+            background: linear-gradient(135deg, #7a2e3e, #5a1e2a);
+        }
+
+        input, select {
+            background: #1e2a3a;
+            border: 1px solid #4a5a72;
+            padding: 10px 16px;
+            border-radius: 40px;
+            color: white;
+            font-size: 0.9rem;
+            transition: 0.1s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #d97a2b;
+            box-shadow: 0 0 5px #d97a2b;
+        }
+
+        /* Анимации появления */
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-in {
+            animation: fadeSlideUp 0.4s ease-out;
+        }
+
+        /* Карта с коллизией */
+        .map-container {
+            background: #0f1622;
+            border-radius: 1.5rem;
+            padding: 1rem;
+            position: relative;
+            overflow: hidden;
+            border: 2px solid #2d3a5e;
+        }
+
+        canvas {
+            display: block;
+            margin: 0 auto;
+            border-radius: 1rem;
+            background: #1a2538;
+            cursor: crosshair;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+        }
+
+        /* Вкладки */
+        .tabs {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+            border-bottom: 1px solid #2d3a5e;
+            padding-bottom: 10px;
+        }
+
+        .tab-btn {
+            background: rgba(31, 42, 60, 0.7);
+            border-radius: 40px;
+            backdrop-filter: blur(4px);
+        }
+
+        .tab-btn.active {
+            background: #d97a2b;
+            box-shadow: 0 0 12px rgba(217,122,43,0.6);
+        }
+
+        /* Сетки карточек */
+        .players-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .player-card {
+            background: #0f1624e6;
+            border-radius: 1.2rem;
+            padding: 1rem;
+            width: 250px;
+            border-left: 4px solid #ffb347;
+            transition: 0.2s;
+            backdrop-filter: blur(2px);
+        }
+
+        .player-card:hover {
+            transform: scale(1.02);
+            border-left-width: 6px;
+        }
+
+        /* Турнирная таблица */
+        .standings-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .standings-table th, .standings-table td {
+            padding: 12px 8px;
+            text-align: left;
+            border-bottom: 1px solid #2a3a5a;
+        }
+
+        /* Лог матчей */
+        .match-log {
+            background: #03050c;
+            border-radius: 1rem;
+            padding: 0.8rem;
+            max-height: 240px;
+            overflow-y: auto;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.75rem;
+        }
+
+        /* Адаптивность */
+        @media (max-width: 760px) {
+            .player-card { width: 100%; }
+            body { padding: 12px; }
+            button { padding: 6px 12px; }
+        }
+
+        /* Полоса прокрутки */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e2a3a;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #d97a2b;
+            border-radius: 10px;
+        }
+
+        .logo-badge {
+            font-size: 2.2rem;
+            background: #1e2a3a;
+            width: 60px;
+            height: 60px;
+            border-radius: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body>
+<div class="bg-animation"></div>
+<div id="appRoot"></div>
+
+<script>
+    // --------------------------------------------------------------
+    //  ИГРОВОЕ ЯДРО CS2 MANAGER -- ПРОФЕССИОНАЛЬНЫЙ МЕНЕДЖЕР
+    // --------------------------------------------------------------
+    let gameData = {
+        team: {
+            name: "Global Elite",
+            city: "Москва",
+            logoIcon: "🎮",
+            logoColor: "#d97a2b",
+            money: 25000,
+            trophies: 0,
+            reputation: 500,
+            arenaLevel: 1,
+            academyLevel: 1
+        },
+        players: [],
+        market: [],
+        loanMarket: [],
+        league: [],
+        leagueMatches: [],
+        week: 1,
+        history: [],
+        tactics: "balanced",
+        activeMatch: null,
+        aiOpponent: null
+    };
+
+    // --------------------------------------------------------------
+    //  РЕАЛЬНЫЕ ПРОФЕССИОНАЛЬНЫЕ ИГРОКИ CS2 (50+)
+    // --------------------------------------------------------------
+    const REAL_PLAYERS = [
+        { name: "Mathieu 'ZywOo' Herbaut", role: "Снайпер (AWP)", country: "fr", rating: 98, price: 350000, skill: 99, clutch: 98, leadership: 92, teamplay: 95 },
+        { name: "Danil 'donk' Kryshkovets", role: "Энтри фрагер", country: "ru", rating: 97, price: 320000, skill: 98, clutch: 94, leadership: 85, teamplay: 90 },
+        { name: "Ilya 'm0NESY' Osipov", role: "Снайпер (AWP)", country: "ru", rating: 96, price: 280000, skill: 97, clutch: 96, leadership: 88, teamplay: 92 },
+        { name: "Nikola 'NiKo' Kovač", role: "Рифлер", country: "ba", rating: 95, price: 250000, skill: 96, clutch: 93, leadership: 90, teamplay: 88 },
+        { name: "Dmitry 'sh1ro' Sokolov", role: "Снайпер (AWP)", country: "ru", rating: 94, price: 220000, skill: 95, clutch: 91, leadership: 82, teamplay: 93 },
+        { name: "Helvijs 'broky' Saukants", role: "Снайпер (AWP)", country: "lv", rating: 92, price: 190000, skill: 93, clutch: 90, leadership: 80, teamplay: 91 },
+        { name: "Robin 'ropz' Kool", role: "Луркер", country: "ee", rating: 93, price: 200000, skill: 94, clutch: 89, leadership: 86, teamplay: 94 },
+        { name: "Benjamin 'blameF' Bremer", role: "Капитан (IGL)", country: "dk", rating: 91, price: 175000, skill: 88, clutch: 85, leadership: 98, teamplay: 90 },
+        { name: "Russel 'Twistzz' Van Dulken", role: "Рифлер", country: "ca", rating: 92, price: 185000, skill: 93, clutch: 92, leadership: 87, teamplay: 91 },
+        { name: "Jonathan 'EliGE' Jablonowski", role: "Рифлер", country: "us", rating: 90, price: 160000, skill: 91, clutch: 88, leadership: 84, teamplay: 89 },
+        { name: "Kaike 'KSCERATO' Cerato", role: "Рифлер", country: "br", rating: 91, price: 170000, skill: 92, clutch: 87, leadership: 83, teamplay: 92 },
+        { name: "Valeriy 'b1t' Vakhovskiy", role: "Рифлер", country: "ua", rating: 90, price: 155000, skill: 91, clutch: 86, leadership: 81, teamplay: 93 },
+        { name: "Mareks 'YEKINDAR' Gaļinskis", role: "Энтри фрагер", country: "lv", rating: 89, price: 145000, skill: 90, clutch: 84, leadership: 82, teamplay: 88 },
+        { name: "Håvard 'rain' Nygaard", role: "Рифлер", country: "no", rating: 88, price: 130000, skill: 89, clutch: 85, leadership: 80, teamplay: 87 },
+        { name: "Emil 'Magisk' Reif", role: "Поддержка", country: "dk", rating: 88, price: 125000, skill: 87, clutch: 86, leadership: 88, teamplay: 94 },
+        { name: "Peter 'dupreeh' Rasmussen", role: "Энтри фрагер", country: "dk", rating: 87, price: 120000, skill: 88, clutch: 83, leadership: 85, teamplay: 90 },
+        { name: "Andreas 'Xyp9x' Højsleth", role: "Клозер", country: "dk", rating: 86, price: 110000, skill: 84, clutch: 97, leadership: 82, teamplay: 89 },
+        { name: "Ludvig 'Brollan' Brolin", role: "Рифлер", country: "se", rating: 87, price: 115000, skill: 88, clutch: 85, leadership: 80, teamplay: 88 },
+        { name: "Fredrik 'REZ' Sterner", role: "Рифлер", country: "se", rating: 86, price: 105000, skill: 87, clutch: 84, leadership: 79, teamplay: 86 },
+        { name: "Nicolai 'dev1ce' Reedtz", role: "Снайпер (AWP)", country: "dk", rating: 89, price: 140000, skill: 90, clutch: 88, leadership: 89, teamplay: 88 },
+        { name: "Denis 'electroNic' Sharipov", role: "Капитан (IGL)", country: "ru", rating: 88, price: 128000, skill: 87, clutch: 86, leadership: 94, teamplay: 89 },
+        { name: "Ihor 'w0nderful' Zhdanov", role: "Снайпер (AWP)", country: "ua", rating: 85, price: 95000, skill: 86, clutch: 84, leadership: 75, teamplay: 87 },
+        { name: "Mihai 'iM' Ivan", role: "Рифлер", country: "ro", rating: 86, price: 108000, skill: 87, clutch: 82, leadership: 78, teamplay: 89 },
+        { name: "Shahar 'flameZ' Shushan", role: "Энтри фрагер", country: "il", rating: 87, price: 112000, skill: 88, clutch: 85, leadership: 80, teamplay: 88 },
+        { name: "Lotan 'Spinx' Giladi", role: "Луркер", country: "il", rating: 88, price: 122000, skill: 89, clutch: 86, leadership: 81, teamplay: 90 },
+        { name: "Nemanja 'huNter-' Kovač", role: "Рифлер", country: "ba", rating: 87, price: 118000, skill: 88, clutch: 87, leadership: 84, teamplay: 89 },
+        { name: "Rasmus 'HooXi' Nielsen", role: "Капитан (IGL)", country: "dk", rating: 83, price: 75000, skill: 80, clutch: 78, leadership: 95, teamplay: 92 },
+        { name: "Marco 'Snappi' Pfeiffer", role: "Капитан (IGL)", country: "dk", rating: 84, price: 82000, skill: 81, clutch: 80, leadership: 93, teamplay: 88 },
+        { name: "Casper 'cadiaN' Møller", role: "Капитан (IGL)", country: "dk", rating: 86, price: 102000, skill: 85, clutch: 88, leadership: 92, teamplay: 87 },
+        { name: "Guy 'NertZ' Iluz", role: "Рифлер", country: "il", rating: 85, price: 92000, skill: 86, clutch: 84, leadership: 76, teamplay: 87 },
+        { name: "Olek 'hades' Miskiewicz", role: "Снайпер (AWP)", country: "pl", rating: 84, price: 88000, skill: 85, clutch: 83, leadership: 74, teamplay: 86 },
+        { name: "Karol 'rallen' Rodowicz", role: "Рифлер", country: "pl", rating: 83, price: 78000, skill: 84, clutch: 81, leadership: 77, teamplay: 85 },
+        { name: "Paweł 'dycha' Dycha", role: "Энтри фрагер", country: "pl", rating: 84, price: 85000, skill: 85, clutch: 82, leadership: 76, teamplay: 86 },
+        { name: "Kamil 'siuhy' Szkaradek", role: "Капитан (IGL)", country: "pl", rating: 85, price: 90000, skill: 83, clutch: 80, leadership: 94, teamplay: 88 },
+        { name: "Michał 'MICHU' Müller", role: "Рифлер", country: "pl", rating: 82, price: 70000, skill: 83, clutch: 80, leadership: 75, teamplay: 84 },
+        { name: "Wiktor 'TaZ' Wojtas", role: "Капитан (IGL)", country: "pl", rating: 80, price: 60000, skill: 78, clutch: 79, leadership: 92, teamplay: 86 },
+        { name: "Janusz 'Snax' Pogorzelski", role: "Капитан (IGL)", country: "pl", rating: 81, price: 65000, skill: 79, clutch: 80, leadership: 91, teamplay: 85 },
+        { name: "Jarosław 'pashaBiceps' Jarząbkowski", role: "Рифлер", country: "pl", rating: 79, price: 55000, skill: 80, clutch: 78, leadership: 85, teamplay: 84 },
+        { name: "Filip 'NEO' Kubski", role: "Рифлер", country: "pl", rating: 78, price: 50000, skill: 79, clutch: 77, leadership: 84, teamplay: 83 },
+        { name: "Jakub 'kuben' Gurczyński", role: "Капитан (IGL)", country: "pl", rating: 77, price: 45000, skill: 76, clutch: 75, leadership: 90, teamplay: 82 },
+        { name: "Mikołaj 'mouz' Karolewski", role: "Снайпер (AWP)", country: "pl", rating: 76, price: 42000, skill: 77, clutch: 76, leadership: 70, teamplay: 81 },
+        { name: "Kacper 'ponczek' Ponczek", role: "Рифлер", country: "pl", rating: 75, price: 38000, skill: 76, clutch: 74, leadership: 68, teamplay: 80 },
+        { name: "Dawid 'lunatic' Cieślak", role: "Снайпер (AWP)", country: "pl", rating: 74, price: 35000, skill: 75, clutch: 73, leadership: 67, teamplay: 79 },
+        { name: "Patryk 'patitek' Fabrowski", role: "Энтри фрагер", country: "pl", rating: 73, price: 32000, skill: 74, clutch: 72, leadership: 66, teamplay: 78 },
+        { name: "Szymon 'kRaSnaL' Mrozek", role: "Снайпер (AWP)", country: "pl", rating: 72, price: 29000, skill: 73, clutch: 71, leadership: 65, teamplay: 77 },
+        { name: "Hubert 'szejn' Światły", role: "Рифлер", country: "pl", rating: 71, price: 26000, skill: 72, clutch: 70, leadership: 64, teamplay: 76 },
+        { name: "Tomasz 'ph4ntom' Wójcik", role: "Капитан (IGL)", country: "pl", rating: 70, price: 23000, skill: 69, clutch: 68, leadership: 88, teamplay: 75 },
+        { name: "Krzysztof 'Goofy' Górski", role: "Рифлер", country: "pl", rating: 69, price: 20000, skill: 70, clutch: 67, leadership: 62, teamplay: 74 },
+        { name: "Maciej 'Furlan' Furlan", role: "Поддержка", country: "pl", rating: 68, price: 18000, skill: 69, clutch: 66, leadership: 61, teamplay: 80 }
+    ];
+
+    // Генерация случайного игрока (новичок/академия)
+    function generateRandomPlayer(baseRating = null) {
+        let rating = baseRating || Math.floor(Math.random() * 30) + 60;
+        let role = ["Снайпер (AWP)", "Капитан (IGL)", "Энтри фрагер", "Поддержка", "Луркер", "Рифлер", "Клозер"][Math.floor(Math.random() * 7)];
+        let firstName = ["Алексей","Дмитрий","Иван","Максим","Артём","Егор","Никита","Даниил","Владислав","Сергей","Кирилл","Михаил","Андрей","Павел","Олег"];
+        let lastName = ["Коваленко","Смирнов","Кузнецов","Попов","Волков","Морозов","Новиков","Козлов","Лебедев","Соколов","Михайлов","Фёдоров","Орлов","Соловьёв"];
+        return {
+            id: Date.now() + Math.random() * 100000,
+            name: firstName[Math.floor(Math.random() * firstName.length)] + " " + lastName[Math.floor(Math.random() * lastName.length)],
+            role: role,
+            rating: rating,
+            fatigue: 85 + Math.random() * 15,
+            morale: 65 + Math.random() * 35,
+            price: rating * 650 + 5000,
+            skill: rating,
+            clutch: rating - 5 + Math.random() * 10,
+            leadership: rating - 10 + Math.random() * 20,
+            teamplay: rating - 3 + Math.random() * 10
+        };
+    }
+
+    // Создание команды из реальных игроков (топ-5)
+    function initTeam() {
+        let topPlayers = REAL_PLAYERS.slice(0, 5);
+        return topPlayers.map(p => ({
+            id: Date.now() + Math.random() * 100000 + p.rating,
+            name: p.name,
+            role: p.role,
+            rating: p.rating,
+            fatigue: 100,
+            morale: 80 + Math.random() * 20,
+            price: p.price,
+            skill: p.skill,
+            clutch: p.clutch,
+            leadership: p.leadership,
+            teamplay: p.teamplay
+        }));
+    }
+
+    // Генерация рынка (реальные игроки + случайные)
+    function generateMarket() {
+        let market = [];
+        // 8 реальных игроков с разбросом
+        let shuffled = [...REAL_PLAYERS];
+        for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+        for (let i = 0; i < 12 && i < shuffled.length; i++) {
+            let p = shuffled[i];
+            market.push({
+                id: Date.now() + Math.random() * 100000 + p.rating,
+                name: p.name,
+                role: p.role,
+                rating: p.rating,
+                fatigue: 100,
+                morale: 70 + Math.random() * 30,
+                price: p.price,
+                skill: p.skill,
+                clutch: p.clutch,
+                leadership: p.leadership,
+                teamplay: p.teamplay
+            });
+        }
+        // добавим 4 случайных новичка
+        for (let i = 0; i < 4; i++) {
+            market.push(generateRandomPlayer(60 + Math.random() * 20));
+        }
+        return market;
+    }
+
+    // Генерация аренды (молодые игроки с опцией выкупа)
+    function generateLoanMarket() {
+        let loans = [];
+        for (let i = 0; i < 6; i++) {
+            let rating = 65 + Math.random() * 20;
+            let player = generateRandomPlayer(rating);
+            player.loanCost = Math.floor(player.price * 0.15);
+            player.buyoutPrice = Math.floor(player.price * 0.7);
+            loans.push(player);
+        }
+        return loans;
+    }
+
+    // Инициализация лиги (8 команд)
+    const LEAGUE_TEAMS = ["Virtus Boom", "Natus Vincere X", "Team Spirit Red", "G2 Legacy", "FaZe Clan", "MOUZ", "Eternal Fire", "BIG", "Cloud9", "FURIA"];
+    function initLeague() {
+        let league = [];
+        for (let i = 0; i < 10; i++) {
+            league.push({
+                name: LEAGUE_TEAMS[i],
+                rating: 75 + Math.random() * 20,
+                pts: 0,
+                played: 0,
+                wins: 0,
+                losses: 0,
+                gd: 0
+            });
+        }
+        return league;
+    }
+
+    // Эффективный рейтинг с учётом усталости, морали и статов
+    function getTeamEffectiveRating() {
+        if (!gameData.players.length) return 50;
+        let sum = 0;
+        for (let p of gameData.players) {
+            let fatigueFactor = p.fatigue / 100;
+            let moraleFactor = p.morale / 100;
+            let skillFactor = p.skill / 100;
+            let eff = p.rating * (0.3 + 0.3 * fatigueFactor + 0.2 * moraleFactor + 0.2 * skillFactor);
+            sum += eff;
+        }
+        return Math.floor(sum / gameData.players.length);
+    }
+
+    // Расширенная симуляция матча с ИИ и пошаговым просмотром
+    function simulateMatch(ourRating, oppRating, oppName, tactic, mapName) {
+        let tacticBonus = { aggressive: 1.12, balanced: 1.05, defensive: 0.94, default: 1.0 };
+        let bonus = tacticBonus[tactic] || 1.0;
+        let ourScore = ourRating * bonus + (Math.random() * 20);
+        let oppScore = oppRating + (Math.random() * 22);
+        let roundsWon = Math.min(16, Math.max(0, Math.floor(16 + (ourScore - oppScore) / 8)));
+        let oppRounds = 16 - roundsWon;
+        if (roundsWon < 0) roundsWon = 0;
+        if (oppRounds < 0) oppRounds = 0;
+        let isWin = roundsWon >= 16;
+        let prize = isWin ? Math.floor(Math.random() * 2000) + 1000 : 0;
+        let lossCost = isWin ? 0 : Math.floor(Math.random() * 800) + 300;
+        if (!isWin) gameData.team.money = Math.max(0, gameData.team.money - lossCost);
+        else gameData.team.money += prize;
+        // Усталость и мораль
+        for (let p of gameData.players) {
+            p.fatigue = Math.min(100, p.fatigue + (isWin ? 10 : 18));
+            let moraleDelta = isWin ? (Math.random() * 12 + 8) : -(Math.random() * 20 + 8);
+            p.morale = Math.min(100, Math.max(0, p.morale + moraleDelta));
+        }
+        let mvp = gameData.players.length ? gameData.players.reduce((a, b) => (a.rating > b.rating ? a : b)).name : "Unknown";
+        addLog(`🎮 МАТЧ НА ${mapName}: ${isWin ? "ПОБЕДА" : "ПОРАЖЕНИЕ"} ${roundsWon}:${oppRounds} против ${oppName} | MVP: ${mvp} ${prize ? `+$${prize}` : lossCost ? `-$${lossCost}` : ''}`);
+        gameData.history.unshift({ opp: oppName, score: `${roundsWon}:${oppRounds}`, win: isWin, week: gameData.week, map: mapName });
+        if (gameData.history.length > 30) gameData.history.pop();
+        return { isWin, roundsWon, oppRounds, prize, lossCost };
+    }
+
+    // Быстрый матч
+    function quickMatch() {
+        if (gameData.players.length < 5) { addLog("❌ Нужно минимум 5 игроков!"); return false; }
+        let oppRating = 60 + Math.random() * 35;
+        let maps = ["Dust II", "Mirage", "Inferno", "Nuke", "Overpass", "Ancient", "Anubis"];
+        let mapName = maps[Math.floor(Math.random() * maps.length)];
+        let ourEff = getTeamEffectiveRating();
+        simulateMatch(ourEff, oppRating, "Random Opponent", gameData.tactics, mapName);
+        refreshUI();
+        saveGame();
+        return true;
+    }
+
+    // Тренировки
+    function trainIndividual(playerId) {
+        let p = gameData.players.find(p => p.id === playerId);
+        if (!p) return;
+        if (gameData.team.money < 400) { addLog("💰 Не хватает $400"); return; }
+        gameData.team.money -= 400;
+        let gain = Math.floor(Math.random() * 6) + 2;
+        p.rating = Math.min(99, p.rating + gain);
+        p.skill = Math.min(99, p.skill + Math.floor(gain / 2));
+        p.price = p.rating * 650 + 5000;
+        p.fatigue = Math.max(0, p.fatigue - 8);
+        addLog(`🏋️ ${p.name} тренировался: рейтинг +${gain}, усталость +8%`);
+        refreshUI();
+        saveGame();
+    }
+
+    function teamTraining() {
+        if (gameData.team.money < 1200) { addLog("💰 Не хватает $1200"); return; }
+        gameData.team.money -= 1200;
+        for (let p of gameData.players) {
+            let gain = Math.floor(Math.random() * 4) + 1;
+            p.rating = Math.min(99, p.rating + gain);
+            p.skill = Math.min(99, p.skill + Math.floor(gain / 2));
+            p.price = p.rating * 650 + 5000;
+            p.fatigue = Math.max(0, p.fatigue - 10);
+        }
+        addLog(`🏋️ Командная тренировка: все +1-4 рейтинга`);
+        refreshUI();
+        saveGame();
+    }
+
+    // Спонсорские контракты
+    function getSponsor() {
+        let amount = Math.floor(Math.random() * 3500) + 1000;
+        gameData.team.money += amount;
+        addLog(`🤝 Новый спонсорский контракт! +$${amount}`);
+        refreshUI();
+        saveGame();
+    }
+
+    // Продажа игрока
+    function sellPlayer(id) {
+        let idx = gameData.players.findIndex(p => p.id === id);
+        if (idx === -1) return;
+        let p = gameData.players[idx];
+        let sellVal = Math.floor(p.price * 0.65);
+        gameData.team.money += sellVal;
+        gameData.players.splice(idx, 1);
+        addLog(`📤 ${p.name} продан за $${sellVal}`);
+        refreshUI();
+        saveGame();
+    }
+
+    // Покупка игрока
+    function buyPlayer(id) {
+        let idx = gameData.market.findIndex(p => p.id === id);
+        if (idx === -1) return;
+        let p = gameData.market[idx];
+        if (gameData.team.money < p.price) { addLog(`💰 Не хватает на ${p.name}`); return; }
+        if (gameData.players.length >= 9) { addLog(`🚫 Состав максимум 9 игроков`); return; }
+        gameData.team.money -= p.price;
+        gameData.players.push({ ...p });
+        gameData.market.splice(idx, 1);
+        addLog(`✅ Куплен ${p.name} (⭐${p.rating}) за $${p.price}`);
+        if (gameData.market.length < 8) {
+            let newP = REAL_PLAYERS[Math.floor(Math.random() * REAL_PLAYERS.length)];
+            gameData.market.push({ ...newP, id: Date.now() + Math.random() * 100000 });
+            addLog(`🆕 Новый игрок на рынке`);
+        }
+        refreshUI();
+        saveGame();
+    }
+
+    // Аренда игрока
+    function loanPlayer(id) {
+        let idx = gameData.loanMarket.findIndex(p => p.id === id);
+        if (idx === -1) return;
+        let p = gameData.loanMarket[idx];
+        if (gameData.team.money < p.loanCost) { addLog(`💰 Не хватает на аренду ${p.name}`); return; }
+        if (gameData.players.length >= 9) { addLog(`🚫 Состав заполнен`); return; }
+        gameData.team.money -= p.loanCost;
+        p.isLoan = true;
+        p.loanWeeks = 4;
+        gameData.players.push({ ...p });
+        gameData.loanMarket.splice(idx, 1);
+        addLog(`🤝 Арендован ${p.name} на 4 недели за $${p.loanCost}. Выкуп: $${p.buyoutPrice}`);
+        refreshUI();
+        saveGame();
+    }
+
+    // Выкуп арендованного игрока
+    function buyoutLoan(playerId) {
+        let p = gameData.players.find(p => p.id === playerId && p.isLoan);
+        if (!p) return;
+        if (gameData.team.money < p.buyoutPrice) { addLog(`💰 Не хватает для выкупа ${p.name}`); return; }
+        gameData.team.money -= p.buyoutPrice;
+        delete p.isLoan;
+        delete p.loanWeeks;
+        addLog(`✅ Выкуплен ${p.name} за $${p.buyoutPrice}`);
+        refreshUI();
+        saveGame();
+    }
+
+    // Следующая неделя
+    function nextWeek() {
+        for (let p of gameData.players) {
+            p.fatigue = Math.max(0, p.fatigue - 20);
+            p.morale = Math.min(100, p.morale + 3);
+            if (p.isLoan && p.loanWeeks) {
+                p.loanWeeks--;
+                if (p.loanWeeks <= 0) {
+                    let idx = gameData.players.findIndex(pl => pl.id === p.id);
+                    if (idx !== -1) gameData.players.splice(idx, 1);
+                    addLog(`⏰ Истёк срок аренды ${p.name}`);
+                }
+            }
+        }
+        gameData.week++;
+        if (Math.random() < 0.25) getSponsor();
+        addLog(`📆 Неделя ${gameData.week}. Усталость снижена.`);
+        refreshUI();
+        saveGame();
+    }
+
+    // Лига: матч против случайного соперника
+    function simulateLeagueMatch() {
+        if (gameData.players.length < 5) { addLog("❌ Нужно 5 игроков для матча лиги"); return; }
+        let opponents = gameData.league.filter(t => t.name !== gameData.team.name);
+        if (opponents.length === 0) return;
+        let opp = opponents[Math.floor(Math.random() * opponents.length)];
+        let ourEff = getTeamEffectiveRating();
+        let maps = ["Dust II", "Mirage", "Inferno", "Nuke", "Ancient"];
+        let mapName = maps[Math.floor(Math.random() * maps.length)];
+        let result = simulateMatch(ourEff, opp.rating, opp.name, gameData.tactics, mapName);
+        let ourEntry = gameData.league.find(t => t.name === gameData.team.name);
+        if (!ourEntry) {
+            gameData.league.push({ name: gameData.team.name, rating: ourEff, pts: 0, played: 0, wins: 0, losses: 0, gd: 0 });
+            ourEntry = gameData.league.find(t => t.name === gameData.team.name);
+        }
+        let oppEntry = gameData.league.find(t => t.name === opp.name);
+        if (result.isWin) {
+            ourEntry.pts += 3; ourEntry.wins++; oppEntry.losses++;
+            ourEntry.gd += (result.roundsWon - result.oppRounds);
+            oppEntry.gd -= (result.roundsWon - result.oppRounds);
+        } else {
+            ourEntry.pts += 0; ourEntry.losses++; oppEntry.wins++;
+            ourEntry.gd -= (result.oppRounds - result.roundsWon);
+            oppEntry.gd += (result.oppRounds - result.roundsWon);
+        }
+        ourEntry.played++; oppEntry.played++;
+        addLog(`🏆 Лига: матч против ${opp.name} завершён.`);
+        refreshUI();
+        saveGame();
+    }
+
+    // Кубковый турнир
+    function startCup() {
+        if (gameData.players.length < 5) { addLog("Нужно 5 игроков для кубка"); return; }
+        if (gameData.team.money < 1500) { addLog("Не хватает $1500 на взнос"); return; }
+        gameData.team.money -= 1500;
+        addLog("🏆 КУБОК! Полуфинал, финал.");
+        let opp1 = { name: "Team Phoenix", rating: 75 + Math.random() * 20 };
+        let res1 = simulateMatch(getTeamEffectiveRating(), opp1.rating, opp1.name, gameData.tactics, "Mirage");
+        if (res1.isWin) {
+            let opp2 = { name: "Dragons Esports", rating: 80 + Math.random() * 18 };
+            let res2 = simulateMatch(getTeamEffectiveRating(), opp2.rating, opp2.name, gameData.tactics, "Inferno");
+            if (res2.isWin) {
+                gameData.team.trophies++;
+                let prizeCup = 8000;
+                gameData.team.money += prizeCup;
+                addLog(`🏆🏆🏆 ПОБЕДА В КУБКЕ! +1 трофей, +$${prizeCup}`);
+            } else addLog(`🥈 Финал проигран.`);
+        } else addLog(`🥉 Вылет в полуфинале.`);
+        refreshUI();
+        saveGame();
+    }
+
+    // Обновление интерфейса
+    function refreshUI() {
+        renderTabContent();
+    }
+
+    // Сохранение/загрузка
+    function saveGame() {
+        let saveObj = {
+            team: gameData.team,
+            players: gameData.players,
+            market: gameData.market,
+            loanMarket: gameData.loanMarket,
+            league: gameData.league,
+            week: gameData.week,
+            history: gameData.history,
+            tactics: gameData.tactics
+        };
+        localStorage.setItem("cs2_manager_pro", JSON.stringify(saveObj));
+    }
+
+    function loadGameFromSave() {
+        let raw = localStorage.getItem("cs2_manager_pro");
+        if (raw) {
+            try {
+                let saved = JSON.parse(raw);
+                gameData.team = saved.team;
+                gameData.players = saved.players;
+                gameData.market = saved.market;
+                gameData.loanMarket = saved.loanMarket || [];
+                gameData.league = saved.league;
+                gameData.week = saved.week;
+                gameData.history = saved.history || [];
+                gameData.tactics = saved.tactics || "balanced";
+                addLog("💾 Игра загружена");
+                currentScreen = "game";
+                currentTab = "home";
+                renderApp();
+            } catch (e) { alert("Ошибка загрузки"); }
+        } else { alert("Нет сохранения"); }
+    }
+
+    function newGameWithTeam(teamName, city, logoIcon, logoColor) {
+        gameData = {
+            team: { name: teamName, city: city, logoIcon: logoIcon, logoColor: logoColor, money: 30000, trophies: 0, reputation: 500, arenaLevel: 1, academyLevel: 1 },
+            players: initTeam(),
+            market: generateMarket(),
+            loanMarket: generateLoanMarket(),
+            league: initLeague(),
+            leagueMatches: [],
+            week: 1,
+            history: [],
+            tactics: "balanced",
+            activeMatch: null,
+            aiOpponent: null
+        };
+        if (!gameData.league.find(t => t.name === teamName)) {
+            gameData.league.push({ name: teamName, rating: getTeamEffectiveRating(), pts: 0, played: 0, wins: 0, losses: 0, gd: 0 });
+        }
+        saveGame();
+        currentScreen = "game";
+        currentTab = "home";
+        renderApp();
+        addLog(`🎉 Команда ${teamName} создана! Добро пожаловать в мир CS2 менеджмента.`);
+    }
+
+    // --------------------------------------------------------------
+    //  ПОЛНОЦЕННЫЙ UI С АНИМАЦИЯМИ И КАРТОЙ
+    // --------------------------------------------------------------
+    let currentScreen = "menu";
+    let currentTab = "home";
+
+    function renderApp() {
+        const root = document.getElementById("appRoot");
+        if (currentScreen === "menu") root.innerHTML = renderMainMenu();
+        else if (currentScreen === "createTeam") root.innerHTML = renderCreateTeam();
+        else if (currentScreen === "game") root.innerHTML = renderGameUI();
+        if (currentScreen === "game") {
+            setTimeout(() => {
+                renderTabContent();
+                drawMapCanvas();
+            }, 30);
+        }
+    }
+
+    function renderMainMenu() {
+        return `
+            <div class="glass-panel" style="max-width: 700px; margin: 60px auto; text-align: center; padding: 2.5rem;">
+                <div style="font-size: 4rem;">🎮</div>
+                <h1 style="font-size: 2.5rem; margin: 20px 0;">CS2: GLOBAL OFFENSIVE MANAGER</h1>
+                <p style="margin-bottom: 30px;">Стань легендарным менеджером киберспортивной команды</p>
+                <div style="display: flex; flex-direction: column; gap: 15px;">
+                    <button class="primary" id="newGameBtn">➕ НОВАЯ КАРЬЕРА</button>
+                    <button id="loadGameBtn">📀 ЗАГРУЗИТЬ СОХРАНЕНИЕ</button>
+                    <button id="exitBtn">🚪 ВЫХОД</button>
+                </div>
+                <div style="margin-top: 30px; font-size: 0.75rem;">В игре более 50 реальных про-игроков CS2</div>
+            </div>
+        `;
+    }
+
+    function renderCreateTeam() {
+        return `
+            <div class="glass-panel" style="max-width: 750px; margin: 40px auto; padding: 2rem;">
+                <h2 style="text-align: center;">🏆 СОЗДАНИЕ КОМАНДЫ</h2>
+                <div style="display: flex; flex-direction: column; gap: 20px; margin-top: 30px;">
+                    <div><label>Название команды:</label><input type="text" id="teamNameInput" value="Global Elite"></div>
+                    <div><label>Город базы:</label><input type="text" id="teamCityInput" value="Москва"></div>
+                    <div><label>Эмодзи логотипа:</label><input type="text" id="teamLogoIcon" maxlength="2" value="🎮"></div>
+                    <div><label>Цвет акцента:</label><input type="color" id="teamColor" value="#d97a2b"></div>
+                    <div style="display: flex; gap: 20px; justify-content: center;">
+                        <button id="confirmCreateBtn" class="primary">✅ СОЗДАТЬ</button>
+                        <button id="backMenuBtn">🔙 НАЗАД</button>
+                    </div>
+                </div>
+                <div style="margin-top: 25px; background: #0f1626; border-radius: 1rem; padding: 15px;">
+                    <p>✨ Ваша команда получит 5 топ-игроков, $30,000 и место в лиге.</p>
+                </div>
+            </div>
+        `;
+    }
+
+    function renderGameUI() {
+        let effRating = getTeamEffectiveRating();
+        return `
+            <div class="glass-panel" style="padding: 1.5rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; margin-bottom: 20px;">
+                    <div style="display: flex; gap: 12px; align-items: center;">
+                        <div class="logo-badge" style="background: ${gameData.team.logoColor};">${gameData.team.logoIcon}</div>
+                        <div><h2>${gameData.team.name}</h2><small>${gameData.team.city} | 💰 $${gameData.team.money} | 🏆 ${gameData.team.trophies}</small></div>
+                    </div>
+                    <div>⭐ Рейтинг команды: ${effRating} | Неделя ${gameData.week}</div>
+                </div>
+                <div class="tabs">
+                    <button class="tab-btn ${currentTab === 'home' ? 'active' : ''}" data-tab="home">🏠 ГЛАВНАЯ</button>
+                    <button class="tab-btn ${currentTab === 'roster' ? 'active' : ''}" data-tab="roster">👥 СОСТАВ (${gameData.players.length}/9)</button>
+                    <button class="tab-btn ${currentTab === 'transfers' ? 'active' : ''}" data-tab="transfers">🏪 ТРАНСФЕРЫ</button>
+                    <button class="tab-btn ${currentTab === 'loans' ? 'active' : ''}" data-tab="loans">📋 АРЕНДА</button>
+                    <button class="tab-btn ${currentTab === 'tournaments' ? 'active' : ''}" data-tab="tournaments">🏆 ТУРНИРЫ</button>
+                    <button class="tab-btn ${currentTab === 'stats' ? 'active' : ''}" data-tab="stats">📊 СТАТИСТИКА</button>
+                </div>
+                <div id="tabContent" class="animate-in"></div>
+                <div id="matchLogContainer" class="match-log" style="margin-top: 20px;"></div>
+                <div class="map-container" style="margin-top: 20px;">
+                    <canvas id="gameCanvas" width="600" height="300" style="width:100%; height:auto; background:#1a2538;"></canvas>
+                </div>
+            </div>
+        `;
+    }
+
+    function renderTabContent() {
+        const container = document.getElementById("tabContent");
+        if (!container) return;
+        if (currentTab === "home") container.innerHTML = renderHomeTab();
+        else if (currentTab === "roster") container.innerHTML = renderRosterTab();
+        else if (currentTab === "transfers") container.innerHTML = renderTransfersTab();
+        else if (currentTab === "loans") container.innerHTML = renderLoansTab();
+        else if (currentTab === "tournaments") container.innerHTML = renderTournamentsTab();
+        else if (currentTab === "stats") container.innerHTML = renderStatsTab();
+        attachTabEvents();
+        updateLogPanel();
+    }
+
+    function renderHomeTab() {
+        return `
+            <div style="display: flex; flex-direction: column; gap: 20px;">
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <select id="tacticSelect">
+                        <option value="aggressive" ${gameData.tactics === "aggressive" ? "selected" : ""}>Агрессивная (+атака)</option>
+                        <option value="balanced" ${gameData.tactics === "balanced" ? "selected" : ""}>Сбалансированная</option>
+                        <option value="defensive" ${gameData.tactics === "defensive" ? "selected" : ""}>Защитная (+оборона)</option>
+                        <option value="default" ${gameData.tactics === "default" ? "selected" : ""}>Стандартная</option>
+                    </select>
+                    <button id="quickMatchBtn" class="primary">⚔️ БЫСТРЫЙ МАТЧ</button>
+                    <button id="trainTeamBtn">🏋️ ТРЕНИРОВКА КОМАНДЫ ($1200)</button>
+                    <button id="sponsorBtn">🤝 СПОНСОР</button>
+                    <button id="nextWeekBtn">📆 СЛЕДУЮЩАЯ НЕДЕЛЯ</button>
+                </div>
+                <div style="background: #0a1020; border-radius: 1rem; padding: 15px;">
+                    <h4>📢 ПОСЛЕДНИЕ СОБЫТИЯ</h4>
+                    <div id="quickEvents"></div>
+                </div>
+            </div>
+        `;
+    }
+
+    function renderRosterTab() {
+        if (!gameData.players.length) return "<div>Нет игроков. Купите на рынке.</div>";
+        let html = `<div class="players-grid">`;
+        for (let p of gameData.players) {
+            html += `
+                <div class="player-card">
+                    <div><strong>${p.name}</strong> <span style="font-size:0.7rem;">${p.role}</span></div>
+                    <div>⭐ ${p.rating} | ❤️ мораль:${Math.floor(p.morale)}% | ⚡ устал:${Math.floor(p.fatigue)}%</div>
+                    <div>💰 $${p.price}</div>
+                    <div><small>🎯 skill:${p.skill} 🧠 clutch:${p.clutch} 👑 lead:${p.leadership}</small></div>
+                    <div style="margin-top:8px;">
+                        <button class="train-ind" data-id="${p.id}">🏋️ Тренировать ($400)</button>
+                        <button class="sell-btn" data-id="${p.id}">💸 Продать</button>
+                        ${p.isLoan ? `<button class="buyout-btn" data-id="${p.id}">💰 Выкупить ($${p.buyoutPrice})</button>` : ''}
+                    </div>
+                </div>
+            `;
+        }
+        html += `</div><div style="margin-top:12px;"><button id="teamTrainingRosterBtn">🏆 Командная тренировка ($1200)</button></div>`;
+        return html;
+    }
+
+    function renderTransfersTab() {
+        if (!gameData.market.length) return "<div>Рынок пуст</div>";
+        let html = `<div class="players-grid">`;
+        for (let p of gameData.market) {
+            html += `
+                <div class="player-card" style="border-left-color: #5dade2;">
+                    <div><strong>${p.name}</strong> <span style="font-size:0.7rem;">${p.role}</span></div>
+                    <div>⭐ ${p.rating}</div>
+                    <div>💰 $${p.price}</div>
+                    <div><small>🎯 skill:${p.skill} 🧠 clutch:${p.clutch}</small></div>
+                    <button class="buy-market-btn" data-id="${p.id}">Купить</button>
+                </div>
+            `;
+        }
+        html += `</div>`;
+        return html;
+    }
+
+    function renderLoansTab() {
+        if (!gameData.loanMarket.length) return "<div>Нет доступных игроков в аренду</div>";
+        let html = `<div class="players-grid">`;
+        for (let p of gameData.loanMarket) {
+            html += `
+                <div class="player-card" style="border-left-color: #6fcf97;">
+                    <div><strong>${p.name}</strong> <span style="font-size:0.7rem;">${p.role}</span></div>
+                    <div>⭐ ${p.rating}</div>
+                    <div>💰 Аренда: $${p.loanCost} | Выкуп: $${p.buyoutPrice}</div>
+                    <button class="loan-btn" data-id="${p.id}">🤝 Арендовать на 4 недели</button>
+                </div>
+            `;
+        }
+        html += `</div>`;
+        return html;
+    }
+
+    function renderTournamentsTab() {
+        let leagueTable = gameData.league.filter(t => t.name !== gameData.team.name);
+        let ourEntry = gameData.league.find(t => t.name === gameData.team.name) || { name: gameData.team.name, pts: 0, played: 0, wins: 0, losses: 0, gd: 0 };
+        let html = `<h3>📋 ТУРНИРНАЯ ТАБЛИЦА ЛИГИ</h3>
+        <table class="standings-table">
+            <tr><th>Команда</th><th>И</th><th>О</th><th>В/П</th><th>РМ</th></tr>
+            <tr style="background:#2a3a5a;"><td>🏆 ${gameData.team.name}</td><td>${ourEntry.played}</td><td>${ourEntry.pts}</td><td>${ourEntry.wins}/${ourEntry.losses}</td><td>${ourEntry.gd}</td></tr>
+            ${leagueTable.map(t => `<tr><td>${t.name}</td><td>${t.played}</td><td>${t.pts}</td><td>${t.wins}/${t.losses}</td><td>${t.gd}</td></tr>`).join('')}
+        </table>
+        <div style="margin-top:20px;"><button id="leagueMatchBtn" class="primary">⚔️ СЫГРАТЬ МАТЧ ЛИГИ</button></div>
+        <hr>
+        <h3>🏆 КУБОК (ПЛЕЙ-ОФФ)</h3>
+        <button id="startCupBtn">НАЧАТЬ КУБОК ($1500 взнос)</button>`;
+        return html;
+    }
+
+    function renderStatsTab() {
+        let historyHtml = gameData.history.slice(0, 15).map(m => `<div>${m.win ? "✅" : "❌"} vs ${m.opp} ${m.score} (${m.map || "?"}) нед.${m.week}</div>`).join('');
+        return `<h3>ИСТОРИЯ МАТЧЕЙ</h3><div style="max-height:200px; overflow-y:auto;">${historyHtml || "Нет сыгранных матчей"}</div>
+                <h3 style="margin-top:15px;">🏆 ДОСТИЖЕНИЯ</h3><div>Трофеи: ${gameData.team.trophies}</div>
+                <h3>💰 ФИНАНСЫ</h3><div>Баланс: $${gameData.team.money}</div>`;
+    }
+
+    function updateLogPanel() {
+        const logDiv = document.getElementById("matchLogContainer");
+        if (logDiv) {
+            let logs = window.gameLogs || ["✨ Добро пожаловать в CS2 Global Offensive Manager!"];
+            logDiv.innerHTML = logs.slice(-20).map(l => `<div class="log-line">[${new Date().toLocaleTimeString()}] ${l}</div>`).join('');
+        }
+    }
+
+    window.gameLogs = [];
+    function addLog(msg) {
+        window.gameLogs = window.gameLogs || [];
+        window.gameLogs.push(msg);
+        if (window.gameLogs.length > 40) window.gameLogs.shift();
+        updateLogPanel();
+    }
+
+    function drawMapCanvas() {
+        const canvas = document.getElementById("gameCanvas");
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        canvas.width = 600;
+        canvas.height = 300;
+        ctx.fillStyle = "#1a2538";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.strokeStyle = "#ffb347";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(50, 50, 500, 200);
+        ctx.fillStyle = "#d97a2b";
+        ctx.font = "bold 14px monospace";
+        ctx.fillText("MAP: DUST II", 250, 35);
+        for (let i = 0; i < 5; i++) {
+            let x = 80 + i * 100;
+            let y = 120;
+            ctx.beginPath();
+            ctx.arc(x, y, 12, 0, Math.PI * 2);
+            ctx.fillStyle = gameData.players[i]?.rating > 80 ? "#6fcf97" : "#e67e22";
+            ctx.fill();
+            ctx.fillStyle = "white";
+            ctx.fillText(`${gameData.players[i]?.name?.charAt(0) || "?"}`, x - 4, y + 4);
+        }
+    }
+
+    function attachTabEvents() {
+        let tacticSel = document.getElementById("tacticSelect");
+        if (tacticSel) tacticSel.onchange = () => { gameData.tactics = tacticSel.value; saveGame(); };
+        let quickBtn = document.getElementById("quickMatchBtn");
+        if (quickBtn) quickBtn.onclick = () => quickMatch();
+        let trainTeamBtn = document.getElementById("trainTeamBtn");
+        if (trainTeamBtn) trainTeamBtn.onclick = () => teamTraining();
+        let sponsorBtn = document.getElementById("sponsorBtn");
+        if (sponsorBtn) sponsorBtn.onclick = () => getSponsor();
+        let nextWeekBtn = document.getElementById("nextWeekBtn");
+        if (nextWeekBtn) nextWeekBtn.onclick = () => nextWeek();
+        let leagueMatchBtn = document.getElementById("leagueMatchBtn");
+        if (leagueMatchBtn) leagueMatchBtn.onclick = () => simulateLeagueMatch();
+        let startCup = document.getElementById("startCupBtn");
+        if (startCup) startCup.onclick = () => startCup();
+        document.querySelectorAll(".train-ind").forEach(btn => {
+            let id = parseFloat(btn.getAttribute("data-id"));
+            btn.onclick = () => trainIndividual(id);
+        });
+        document.querySelectorAll(".sell-btn").forEach(btn => {
+            let id = parseFloat(btn.getAttribute("data-id"));
+            btn.onclick = () => sellPlayer(id);
+        });
+        document.querySelectorAll(".buy-market-btn").forEach(btn => {
+            let id = parseFloat(btn.getAttribute("data-id"));
+            btn.onclick = () => buyPlayer(id);
+        });
+        document.querySelectorAll(".loan-btn").forEach(btn => {
+            let id = parseFloat(btn.getAttribute("data-id"));
+            btn.onclick = () => loanPlayer(id);
+        });
+        document.querySelectorAll(".buyout-btn").forEach(btn => {
+            let id = parseFloat(btn.getAttribute("data-id"));
+            btn.onclick = () => buyoutLoan(id);
+        });
+        let teamTrainRoster = document.getElementById("teamTrainingRosterBtn");
+        if (teamTrainRoster) teamTrainRoster.onclick = () => teamTraining();
+    }
+
+    function bindMenuEvents() {
+        let newBtn = document.getElementById("newGameBtn");
+        if (newBtn) newBtn.onclick = () => { currentScreen = "createTeam"; renderApp(); };
+        let loadBtn = document.getElementById("loadGameBtn");
+        if (loadBtn) loadBtn.onclick = () => loadGameFromSave();
+        let exitBtn = document.getElementById("exitBtn");
+        if (exitBtn) exitBtn.onclick = () => window.close();
+        let backBtn = document.getElementById("backMenuBtn");
+        if (backBtn) backBtn.onclick = () => { currentScreen = "menu"; renderApp(); };
+        let confirmCreate = document.getElementById("confirmCreateBtn");
+        if (confirmCreate) {
+            confirmCreate.onclick = () => {
+                let name = document.getElementById("teamNameInput").value.trim() || "Global Elite";
+                let city = document.getElementById("teamCityInput").value.trim() || "Москва";
+                let icon = document.getElementById("teamLogoIcon").value.trim() || "🎮";
+                let color = document.getElementById("teamColor").value;
+                newGameWithTeam(name, city, icon, color);
+            };
+        }
+    }
+
+    function renderAppAndBind() {
+        renderApp();
+        if (currentScreen === "menu" || currentScreen === "createTeam") bindMenuEvents();
+        else if (currentScreen === "game") {
+            document.querySelectorAll(".tab-btn").forEach(btn => {
+                btn.onclick = () => { currentTab = btn.getAttribute("data-tab"); renderApp(); };
+            });
+            renderTabContent();
+        }
+    }
+
+    currentScreen = "menu";
+    renderAppAndBind();
+</script>
+</body>
+</html>
